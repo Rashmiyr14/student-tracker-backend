@@ -40,9 +40,11 @@ const yearToSemester = {
 
 function App() {
   const [activePage, setActivePage] = useState('Dashboard')
-  const [studentId, setStudentId] = useState(
-    () => localStorage.getItem('studentId') || ''
-  )
+  const [studentId, setStudentId] = useState('')
+
+  const [loggedIn, setLoggedIn] = useState(false)
+const [loginEmail, setLoginEmail] = useState('')
+const [loginPassword, setLoginPassword] = useState('')
 
   const [profile, setProfile] = useState({
     fullName: '',
@@ -153,6 +155,53 @@ function App() {
     setProfile({ ...profile, [e.target.name]: e.target.value })
   }
 
+  // Student login
+const handleLogin = async e => {
+  e.preventDefault()
+
+  try {
+    const result = await apiRequest(`${API}/students/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: loginEmail,
+        password: loginPassword
+      })
+    })
+
+    localStorage.setItem('studentId', String(result.id))
+    setStudentId(String(result.id))
+    setLoggedIn(true)
+    setLoginPassword('')
+    alert('Login successful!')
+  } catch (error) {
+    alert('Invalid email or password.')
+  }
+}
+
+// Student logout
+const handleLogout = () => {
+  localStorage.removeItem('studentId')
+  setStudentId('')
+  setLoggedIn(false)
+  setLoginEmail('')
+  setLoginPassword('')
+  setProfile({
+    fullName: '',
+    usn: '',
+    email: '',
+    branch: '',
+    year: ''
+  })
+  setSkills([])
+  setCertificates([])
+  setCourses([])
+  setProjects([])
+  setInternships([])
+  setActivePage('Dashboard')
+  alert('Logged out successfully!')
+}
+
   // Register student or update existing profile
   const saveProfile = async e => {
     e.preventDefault()
@@ -191,6 +240,7 @@ function App() {
         const newId = String(result.id)
         localStorage.setItem('studentId', newId)
         setStudentId(newId)
+        setLoggedIn(true)
         alert('Student registered and profile saved successfully!')
       } else {
         result = await apiRequest(`${API}/students/${studentId}`, {
@@ -445,9 +495,51 @@ function App() {
       <p>{message}</p>
     </div>
   )
-
   return (
-    <div className="app-shell">
+  <>
+    {!loggedIn ? (
+      <div className="login-page">
+        <div className="login-card">
+          <h1>Skill<span>Sphere</span></h1>
+          <p>Student Career Hub</p>
+
+          <h2>Welcome Back!</h2>
+          <p>Login to access your student dashboard.</p>
+
+          <form onSubmit={handleLogin}>
+            <label className="field">
+              <span>Email address</span>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                value={loginEmail}
+                onChange={e => setLoginEmail(e.target.value)}
+                required
+              />
+            </label>
+
+            <label className="field">
+              <span>Password</span>
+              <input
+                type="password"
+                placeholder="Enter your password"
+                value={loginPassword}
+                onChange={e => setLoginPassword(e.target.value)}
+                required
+              />
+            </label>
+
+            <button type="submit" className="primary-button">
+              Login →
+            </button>
+          </form>
+
+          <p>New student? Ask your student portal administrator to register you.</p>
+        </div>
+      </div>
+    ) : (
+      <div className="app-shell">
+  
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <div className="brand">
           <div className="brand-icon">S</div>
@@ -495,6 +587,9 @@ function App() {
             <div className="avatar">
               {profile.fullName ? profile.fullName.charAt(0).toUpperCase() : 'S'}
             </div>
+            <button className="logout-button" onClick={handleLogout}>
+  Logout
+</button>
           </div>
         </header>
 
@@ -695,9 +790,15 @@ function App() {
                 {certificates.length === 0 ? emptyState('Your certificates will appear here after uploading.') :
                   <div className="item-grid">{certificates.map(item => (
                     <div className="data-card" key={item.id}>
-                      <span className="data-icon">▤</span>
-                      <div><strong>{item.name}</strong><small>{item.file}</small></div>
-                      <button className="delete-button" onClick={() => deleteDatabaseItem('certificates', setCertificates, certificates, item.id)}>×</button>
+                      <span className="data-icon">PDF</span>
+                      <div>
+                        <strong>{item.name}</strong>
+                        <small>{item.file}</small>
+                      </div>
+                      <button type="button" className="view-button" onClick={() => window.open(`${API}/certificates/view/${item.id}`, '_blank')}>
+                        View PDF
+                      </button>
+                      <button className="delete-button" onClick={() => deleteDatabaseItem('certificates', setCertificates, certificates, item.id)}>�</button>
                     </div>
                   ))}</div>}
               </section>
@@ -714,7 +815,6 @@ function App() {
                   <label className="field"><span>Course status</span><select value={courseStatus} onChange={e => setCourseStatus(e.target.value)}><option>Ongoing</option><option>Completed</option></select></label>
                   <div className="form-actions"><button className="primary-button">+ Add course</button></div>
                 </form>
-                <p className="profile-saved-note">Courses are currently stored in this browser only. Database integration can be added when a Course API is available.</p>
               </section>
               <section className="panel content-panel list-panel">
                 {sectionTitle('Your learning', `${courses.length} courses added`)}
@@ -790,7 +890,9 @@ function App() {
           </footer>
         </div>
       </main>
-    </div>
+            </div>
+    )}
+  </>
   )
 }
 

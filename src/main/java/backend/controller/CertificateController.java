@@ -8,11 +8,14 @@ import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +44,8 @@ public class CertificateController {
             throw new IllegalArgumentException("Please select a PDF file");
         }
 
-        if (!file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
+        if (file.getOriginalFilename() == null ||
+                !file.getOriginalFilename().toLowerCase().endsWith(".pdf")) {
             throw new IllegalArgumentException("Only PDF files are allowed");
         }
 
@@ -74,6 +78,37 @@ public class CertificateController {
     @GetMapping("/{studentId}")
     public List<Certificate> getCertificates(@PathVariable Long studentId) {
         return certificateRepository.findByStudentId(studentId);
+    }
+
+    // View original PDF in browser
+    @GetMapping(value = "/view/{id}", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<Resource> viewCertificate(@PathVariable Long id)
+            throws IOException {
+
+        Certificate certificate = certificateRepository.findById(id)
+                .orElse(null);
+
+        if (certificate == null || certificate.getFilePath() == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Path filePath = Paths.get(certificate.getFilePath());
+
+        if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Resource resource = new FileSystemResource(filePath);
+
+        String fileName = certificate.getFileName() == null
+                ? "certificate.pdf"
+                : certificate.getFileName().replaceAll("[\\r\\n\"\\\\]", "_");
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "inline; filename=\"" + fileName + "\"")
+                .body(resource);
     }
 
     // Delete certificate

@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/internships")
-@CrossOrigin(origins = "http://localhost:5174")
+@CrossOrigin(origins = "http://localhost:5173")
 public class InternshipController {
 
     @Autowired
@@ -53,3 +53,4 @@ public class InternshipController {
         return "Internship Deleted";
     }
 }
+

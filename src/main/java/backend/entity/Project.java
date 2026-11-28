@@ -1,3 +1,4 @@
+
 package backend.entity;
 
 import jakarta.persistence.*;
@@ -19,6 +20,8 @@ public class Project {
     private String description;
 
     private String technology;
+
+    private String projectLink;
 
     private Long studentId;
 }

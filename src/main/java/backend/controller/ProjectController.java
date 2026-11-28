@@ -11,7 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/projects")
-@CrossOrigin(origins = "http://localhost:5174")
+@CrossOrigin(origins = "http://localhost:5173")
 public class ProjectController {
 
     @Autowired
@@ -40,7 +40,7 @@ public class ProjectController {
             project.setProjectName(updatedProject.getProjectName());
             project.setDescription(updatedProject.getDescription());
             project.setTechnology(updatedProject.getTechnology());
-
+            project.setProjectLink(updatedProject.getProjectLink());
             return projectRepository.save(project);
 
         }).orElse(null);
@@ -53,3 +53,4 @@ public class ProjectController {
         return "Project Deleted";
     }
 }
+

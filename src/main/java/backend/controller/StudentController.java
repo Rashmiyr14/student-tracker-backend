@@ -10,9 +10,13 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
 
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+
 @RestController
 @RequestMapping("/api/students")
-@CrossOrigin(origins = "http://localhost:5174")
+@CrossOrigin(origins = "http://localhost:5173")
 public class StudentController {
 
     @Autowired
@@ -30,20 +34,25 @@ public class StudentController {
     }
 
     // Student login
-    @PostMapping("/login")
-    public String login(@RequestBody LoginRequest loginRequest) {
+   @PostMapping("/login")
+public ResponseEntity<Map<String, Object>> login(
+        @RequestBody LoginRequest loginRequest) {
 
-        Optional<Student> student =
-                studentRepository.findByEmail(loginRequest.getEmail());
+    Optional<Student> student =
+            studentRepository.findByEmail(loginRequest.getEmail());
 
-        if (student.isPresent() &&
-                student.get().getPassword().equals(loginRequest.getPassword())) {
-            return "Login Successful";
-        }
+    if (student.isPresent() &&
+            student.get().getPassword().equals(loginRequest.getPassword())) {
 
-        return "Invalid Credentials";
+        return ResponseEntity.ok(Map.of(
+                "message", "Login Successful",
+                "id", student.get().getId()
+        ));
     }
 
+    return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            .body(Map.of("message", "Invalid Credentials"));
+}
     // Get student profile
     @GetMapping("/{id}")
     public Student getStudent(@PathVariable Long id) {
@@ -69,3 +78,4 @@ public class StudentController {
         }).orElse(null);
     }
 }
+
